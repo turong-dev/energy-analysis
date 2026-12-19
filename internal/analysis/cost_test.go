@@ -250,7 +250,7 @@ func TestCalculate(t *testing.T) {
 		{IntervalStart: utcTime("2024-06-15T12:00:00Z"), IntervalEnd: utcTime("2024-06-15T12:30:00Z"), Consumption: 0.3},
 	}
 
-	result := Calculate(toTariffRates(importRates), toTariffRates(exportRates), importConsumption, exportConsumption, nil, nil, cfg, 27.0)
+	result := Calculate(toTariffRates(importRates), toTariffRates(exportRates), importConsumption, exportConsumption, nil, nil, cfg, 27.0, nil)
 
 	if len(result.Days) != 1 {
 		t.Fatalf("expected 1 day, got %d", len(result.Days))
@@ -315,7 +315,7 @@ func TestCalculateWithAgileAgreement(t *testing.T) {
 		{IntervalStart: slot, Consumption: 0.5},
 	}
 
-	result := Calculate(toTariffRates(importRates), toTariffRates(exportRates), importConsumption, exportConsumption, importAgreements, nil, cfg, 27.0)
+	result := Calculate(toTariffRates(importRates), toTariffRates(exportRates), importConsumption, exportConsumption, importAgreements, nil, cfg, 27.0, nil)
 
 	d := result.Days[0]
 	if d.ActualImport != 20.0 {

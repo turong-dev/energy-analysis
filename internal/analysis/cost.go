@@ -97,6 +97,7 @@ func Calculate(
 	importAgreements, exportAgreements []octopus.TariffAgreement,
 	cfg *config.OctopusConfig,
 	agileStandingCharge float64,
+	resolved *ResolvedRates,
 ) AnalysisResult {
 	importRateMap := buildTariffRateMap(importRates)
 	exportRateMap := buildTariffRateMap(exportRates)
@@ -116,9 +117,20 @@ func Calculate(
 		d.ImportKWh += c.Consumption
 		agileRate := importRateMap[c.IntervalStart.UTC().Truncate(time.Minute)]
 		goRate := goRateForSlot(c.IntervalStart, cfg)
+		if resolved != nil && resolved.GoImport != nil {
+			if v, ok := resolved.GoImport[c.IntervalStart.UTC().Truncate(time.Minute)]; ok {
+				goRate = v
+			}
+		}
 		d.AgileImport += c.Consumption * agileRate
 		d.GoImport += c.Consumption * goRate
-		d.ActualImport += c.Consumption * actualImportRate(c.IntervalStart, importAgreements, agileRate, goRate)
+		actualRate := actualImportRate(c.IntervalStart, importAgreements, agileRate, goRate)
+		if resolved != nil && resolved.ActualImport != nil {
+			if v, ok := resolved.ActualImport[c.IntervalStart.UTC().Truncate(time.Minute)]; ok {
+				actualRate = v
+			}
+		}
+		d.ActualImport += c.Consumption * actualRate
 	}
 
 	for _, c := range exportConsumption {
@@ -127,9 +139,20 @@ func Calculate(
 		d.ExportKWh += c.Consumption
 		agileRate := exportRateMap[c.IntervalStart.UTC().Truncate(time.Minute)]
 		fixedRate := cfg.ExportRateAt(c.IntervalStart)
+		if resolved != nil && resolved.GoExport != nil {
+			if v, ok := resolved.GoExport[c.IntervalStart.UTC().Truncate(time.Minute)]; ok {
+				fixedRate = v
+			}
+		}
 		d.AgileExport += c.Consumption * agileRate
 		d.GoExport += c.Consumption * fixedRate
-		d.ActualExport += c.Consumption * actualExportRate(c.IntervalStart, exportAgreements, agileRate, fixedRate)
+		actualRate := actualExportRate(c.IntervalStart, exportAgreements, agileRate, fixedRate)
+		if resolved != nil && resolved.ActualExport != nil {
+			if v, ok := resolved.ActualExport[c.IntervalStart.UTC().Truncate(time.Minute)]; ok {
+				actualRate = v
+			}
+		}
+		d.ActualExport += c.Consumption * actualRate
 	}
 
 	days := make([]DayCost, 0, len(daysMap))
@@ -138,8 +161,19 @@ func Calculate(
 		d.GoNet = d.GoImport - d.GoExport
 		d.AgileNet = d.AgileImport - d.AgileExport
 		d.GoStandingCharge = standingChargeForDay(d.Date, cfg)
+		if resolved != nil && resolved.GoStanding != nil {
+			if v, ok := resolved.GoStanding[d.Date]; ok {
+				d.GoStandingCharge = v
+			}
+		}
 		d.AgileStandingCharge = agileStandingCharge
-		if isAgileDay(d.Date, importAgreements) {
+		if resolved != nil && resolved.ActualStanding != nil {
+			if v, ok := resolved.ActualStanding[d.Date]; ok {
+				d.ActualStandingCharge = v
+			} else {
+				d.ActualStandingCharge = d.GoStandingCharge
+			}
+		} else if isAgileDay(d.Date, importAgreements) {
 			d.ActualStandingCharge = agileStandingCharge
 		} else {
 			d.ActualStandingCharge = d.GoStandingCharge
@@ -234,6 +268,20 @@ func standingChargeForDay(date string, cfg *config.OctopusConfig) float64 {
 		return 0
 	}
 	return rate.StandingCharge
+}
+
+// ToTariffRates converts octopus half-hourly rates to tariff.Rate. Exported for
+// use by commands and other packages.
+func ToTariffRates(rates []octopus.HalfHourlyRate) []tariff.Rate {
+	result := make([]tariff.Rate, len(rates))
+	for i, r := range rates {
+		result[i] = tariff.Rate{
+			ValueIncVAT: r.ValueIncVAT,
+			ValidFrom:   r.ValidFrom,
+			ValidTo:     r.ValidTo,
+		}
+	}
+	return result
 }
 
 func parseHHMM(s string) int {

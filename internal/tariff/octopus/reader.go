@@ -59,6 +59,52 @@ func ReadConsumption(ctx context.Context, s3 store.Store, direction string, from
 	return all, nil
 }
 
+const AgreementsKey = "octopus/agreements.json"
+
+// ReadTariffRates loads harvested unit-rate periods for a tariff code covering
+// every month between from and to (inclusive). Months not yet stored are skipped.
+func ReadTariffRates(ctx context.Context, s3 store.Store, code string, from, to time.Time) ([]HalfHourlyRate, error) {
+	var all []HalfHourlyRate
+	for m := monthStart(from); !m.After(to); m = m.AddDate(0, 1, 0) {
+		key := fmt.Sprintf("octopus/tariff-rates/%s/%d/%02d.json", code, m.Year(), m.Month())
+		var f MonthFile[HalfHourlyRate]
+		if err := s3.GetJSON(ctx, key, &f); err != nil {
+			if store.IsNotFound(err) {
+				continue
+			}
+			return nil, fmt.Errorf("read %s: %w", key, err)
+		}
+		all = append(all, f.Data...)
+	}
+	return all, nil
+}
+
+// ReadTariffStanding loads harvested standing-charge periods for a tariff code.
+func ReadTariffStanding(ctx context.Context, s3 store.Store, code string, from, to time.Time) ([]HalfHourlyRate, error) {
+	var all []HalfHourlyRate
+	for m := monthStart(from); !m.After(to); m = m.AddDate(0, 1, 0) {
+		key := fmt.Sprintf("octopus/tariff-standing/%s/%d/%02d.json", code, m.Year(), m.Month())
+		var f MonthFile[HalfHourlyRate]
+		if err := s3.GetJSON(ctx, key, &f); err != nil {
+			if store.IsNotFound(err) {
+				continue
+			}
+			return nil, fmt.Errorf("read %s: %w", key, err)
+		}
+		all = append(all, f.Data...)
+	}
+	return all, nil
+}
+
+// ReadAgreements loads the stored tariff agreement history for the account.
+func ReadAgreements(ctx context.Context, s3 store.Store) (AgreementsFile, error) {
+	var f AgreementsFile
+	if err := s3.GetJSON(ctx, AgreementsKey, &f); err != nil {
+		return f, err
+	}
+	return f, nil
+}
+
 func monthStart(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
 }

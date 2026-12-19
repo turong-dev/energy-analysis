@@ -186,6 +186,70 @@ func (c *Client) FetchRates(ctx context.Context, productCode, region string, fro
 }
 
 // ---------------------------------------------------------------------------
+// Tariff rate history (by exact tariff code)
+// ---------------------------------------------------------------------------
+
+// FetchRatesByTariff returns all standard unit-rate periods for an exact tariff
+// code between from and to. Unlike FetchRates it does not discover the tariff
+// from a product/region — the caller already knows the tariff code (e.g. from
+// the account agreement history).
+func (c *Client) FetchRatesByTariff(ctx context.Context, tariffCode string, from, to time.Time) ([]HalfHourlyRate, error) {
+	return c.fetchChargeSeries(ctx, tariffCode, oe.RateStandardUnit, from, to)
+}
+
+// FetchStandingCharges returns standing-charge periods (p/day) for a tariff code
+// between from and to.
+func (c *Client) FetchStandingCharges(ctx context.Context, tariffCode string, from, to time.Time) ([]HalfHourlyRate, error) {
+	return c.fetchChargeSeries(ctx, tariffCode, oe.RateStandingCharge, from, to)
+}
+
+func (c *Client) fetchChargeSeries(ctx context.Context, tariffCode string, rate oe.Rate, from, to time.Time) ([]HalfHourlyRate, error) {
+	productCode, err := productCodeFromTariff(tariffCode)
+	if err != nil {
+		return nil, err
+	}
+	var page *oe.TariffChargesGetOutput
+	err = retryTransient(func() error {
+		var e error
+		page, e = c.oc.TariffCharge.GetPagesWithContext(ctx, &oe.TariffChargesGetOptions{
+			ProductCode: productCode,
+			TariffCode:  tariffCode,
+			FuelType:    oe.FuelTypeElectricity,
+			Rate:        rate,
+			PeriodFrom:  oe.Time(from),
+			PeriodTo:    oe.Time(to),
+		})
+		return e
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]HalfHourlyRate, 0, len(page.Results))
+	for _, r := range page.Results {
+		out = append(out, HalfHourlyRate{
+			ValidFrom:   r.ValidFrom,
+			ValidTo:     r.ValidTo,
+			ValueIncVAT: r.ValueIncVat,
+		})
+	}
+	return out, nil
+}
+
+// retryTransient retries fn with backoff. The Octopus API occasionally throttles
+// or returns transient errors (the client library surfaces these as an empty
+// error string), so a few spaced retries make bulk harvesting reliable.
+func retryTransient(fn func() error) error {
+	var err error
+	for attempt := 0; attempt < 4; attempt++ {
+		if err = fn(); err == nil {
+			return nil
+		}
+		time.Sleep(time.Duration(attempt+1) * 750 * time.Millisecond)
+	}
+	return err
+}
+
+// ---------------------------------------------------------------------------
 // Account agreements
 // ---------------------------------------------------------------------------
 

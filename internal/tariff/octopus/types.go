@@ -52,3 +52,13 @@ type MonthFile[T any] struct {
 	Updated string `json:"updated"` // RFC3339
 	Data    []T    `json:"data"`
 }
+
+// AgreementsFile is the stored tariff agreement history for the account, as
+// returned by the Octopus account API. It records which tariff was active on
+// each meter point over time, so costs can be computed from real rates rather
+// than hardcoded config.
+type AgreementsFile struct {
+	Updated string            `json:"updated"` // RFC3339
+	Import  []TariffAgreement `json:"import"`
+	Export  []TariffAgreement `json:"export"`
+}

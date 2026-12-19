@@ -138,7 +138,7 @@ func main() {
 		}
 	}
 
-	d.Analysis = analysis.Calculate(toTariffRates(importRates), toTariffRates(exportRates), importCons, exportCons, importAgreements, exportAgreements, &cfg.Octopus, 0)
+	d.Analysis = analysis.Calculate(toTariffRates(importRates), toTariffRates(exportRates), importCons, exportCons, importAgreements, exportAgreements, &cfg.Octopus, 0, nil)
 	log.Printf("fetched analysis (%d days)", len(d.Analysis.Days))
 
 	solaxDays, err := solax.ReadDays(ctx, s3)

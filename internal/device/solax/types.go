@@ -29,28 +29,37 @@ type DayRecord struct {
 }
 
 // Raw is the top-level structure of a raw API response file.
+//
+// Field semantics below were verified against the 5-minute records and the
+// SMETS2 meter (see DATA_DICTIONARY.md). The names are misleading:
+//   - ConsumeEnergy is total GRID IMPORT (kWh), not household load.
+//   - Consumed.TotalConsumed is household LOAD (kWh).
+//   - Consumed.Grid is grid-to-load only (excludes grid battery charging).
+//   - Yield.TotalYield is unreliable in winter (inflated by battery throughput);
+//     use the pvPower records for PV generation. Yield.Load equals
+//     TotalConsumed - Consumed.Grid (load served by PV+battery), not PV alone.
 type Raw struct {
 	SiteFlag   int    `json:"siteFlag"`
 	HasBattery int    `json:"hasBattery"`
 	DataTime   string `json:"dataTime"`
 
 	Yield struct {
-		TotalYield float64 `json:"totalYield"`
-		Load       float64 `json:"load"`
-		Grid       float64 `json:"grid"`
-		Battery    float64 `json:"battery"`
+		TotalYield float64 `json:"totalYield"` // PV+battery throughput; unreliable in winter
+		Load       float64 `json:"load"`       // load served by PV+battery (= TotalConsumed - Consumed.Grid)
+		Grid       float64 `json:"grid"`       // PV to grid (export)
+		Battery    float64 `json:"battery"`    // PV to battery
 	} `json:"yield"`
 
 	Consumed struct {
-		TotalConsumed float64 `json:"totalConsumed"`
-		Grid          float64 `json:"grid"`
-		Battery       float64 `json:"battery"`
+		TotalConsumed float64 `json:"totalConsumed"` // household load (kWh)
+		Grid          float64 `json:"grid"`          // grid-to-load only (kWh)
+		Battery       float64 `json:"battery"`       // battery-to-load (kWh)
 	} `json:"consumed"`
 
-	ChargeYield    float64 `json:"chargeYield"`
-	DisChargeYield float64 `json:"disChargeYield"`
-	FeedInEnergy   float64 `json:"feedInEnergy"`
-	ConsumeEnergy  float64 `json:"consumeEnergy"`
+	ChargeYield    float64 `json:"chargeYield"`    // battery charge (kWh)
+	DisChargeYield float64 `json:"disChargeYield"` // battery discharge (kWh)
+	FeedInEnergy   float64 `json:"feedInEnergy"`   // grid export (kWh)
+	ConsumeEnergy  float64 `json:"consumeEnergy"`  // total grid import (kWh, incl. battery charging)
 
 	Records struct {
 		PVPower      []DataPoint `json:"pvPower"`

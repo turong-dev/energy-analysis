@@ -45,6 +45,9 @@ octopus/agile-import/YYYY/MM.json
 octopus/agile-export/YYYY/MM.json
 octopus/consumption/import/YYYY/MM.json
 octopus/consumption/export/YYYY/MM.json
+octopus/agreements.json                       # tariff agreement history
+octopus/tariff-rates/{tariff-code}/YYYY/MM.json   # actual unit rates
+octopus/tariff-standing/{tariff-code}/YYYY/MM.json # standing charges (p/day)
 ```
 
 ## Setup
@@ -63,6 +66,7 @@ make build
 # Harvest data
 ./bin/harvest fetch-solax
 ./bin/harvest fetch-octopus
+./bin/harvest fetch-tariffs   # real tariff agreements + unit rates + standing charges
 
 # Run the dashboard
 ./bin/serve

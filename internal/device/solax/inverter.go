@@ -58,15 +58,16 @@ func parseRaw(raw *Raw, date time.Time) *device.DayData {
 		}
 	}
 
+	pv, gridImport, load := correctedTotals(raw)
 	return &device.DayData{
 		Date:             date,
 		Resolution:       fiveMinutes,
-		TotalYield:       raw.Yield.TotalYield,
+		TotalYield:       pv,
 		FeedIn:           raw.FeedInEnergy,
-		GridImport:       raw.Consumed.Grid,
+		GridImport:       gridImport,
 		BatteryCharge:    raw.ChargeYield,
 		BatteryDischarge: raw.DisChargeYield,
-		Load:             raw.ConsumeEnergy,
+		Load:             load,
 		PVPower:          toTimeSeries(raw.Records.PVPower),
 		LoadPower:        toTimeSeries(raw.Records.LoadPower),
 		BatteryPower:     toTimeSeries(raw.Records.BatteryPower),

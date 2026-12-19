@@ -11,6 +11,35 @@ import (
 	"energy-utility/internal/store"
 )
 
+// recordEnergyKWh integrates a 5-minute power series (watts) into kWh.
+// Missing samples (nil Yais) contribute zero. ok is false when no sample has a
+// value, so callers can fall back to a daily total.
+func recordEnergyKWh(pts []DataPoint) (kwh float64, ok bool) {
+	slotHours := fiveMinutes.Hours()
+	for _, p := range pts {
+		if p.Yais != nil {
+			kwh += *p.Yais * slotHours / 1000.0
+			ok = true
+		}
+	}
+	return kwh, ok
+}
+
+// correctedTotals returns verified daily totals (PV generation, grid import,
+// household load) in kWh. See the Raw struct comments for field semantics.
+//
+// PV generation is integrated from the pvPower records rather than taken from
+// yield.totalYield: the latter matches the records in summer but is inflated in
+// winter (it appears to include battery throughput), whereas the records close
+// the daily energy balance and agree with the SMETS2 meter year-round.
+func correctedTotals(raw *Raw) (pv, gridImport, load float64) {
+	pv, ok := recordEnergyKWh(raw.Records.PVPower)
+	if !ok {
+		pv = raw.Yield.TotalYield
+	}
+	return pv, raw.ConsumeEnergy, raw.Consumed.TotalConsumed
+}
+
 // ParseRaw converts a Raw API response into a DayRecord.
 func ParseRaw(raw *Raw, date string) DayRecord {
 	toSlice := func(pts []DataPoint) []float64 {
@@ -24,14 +53,15 @@ func ParseRaw(raw *Raw, date string) DayRecord {
 		}
 		return s
 	}
+	pv, gridImport, load := correctedTotals(raw)
 	return DayRecord{
 		Date:             date,
-		TotalYield:       raw.Yield.TotalYield,
+		TotalYield:       pv,
 		FeedIn:           raw.FeedInEnergy,
-		GridImport:       raw.Consumed.Grid,
+		GridImport:       gridImport,
 		BatteryCharge:    raw.ChargeYield,
 		BatteryDischarge: raw.DisChargeYield,
-		TotalLoad:        raw.ConsumeEnergy,
+		TotalLoad:        load,
 		PVPower:          toSlice(raw.Records.PVPower),
 		LoadPower:        toSlice(raw.Records.LoadPower),
 		BatteryPower:     toSlice(raw.Records.BatteryPower),

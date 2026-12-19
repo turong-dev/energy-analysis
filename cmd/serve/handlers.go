@@ -407,7 +407,12 @@ func analysisHandler(s3 store.Store, cfg *config.OctopusConfig, oc *octopus.Clie
 		importConsumption = filterConsumption(importConsumption, from, to)
 		exportConsumption = filterConsumption(exportConsumption, from, to)
 
-		result := analysis.Calculate(toTariffRates(importRates), toTariffRates(exportRates), importConsumption, exportConsumption, importAgreements, exportAgreements, cfg, agileStandingCharge)
+		resolved, rerr := analysis.LoadResolvedRates(r.Context(), s3, cfg, importAgreements, exportAgreements, from, to)
+		if rerr != nil {
+			log.Printf("analysis: load resolved rates: %v (falling back to config)", rerr)
+		}
+
+		result := analysis.Calculate(toTariffRates(importRates), toTariffRates(exportRates), importConsumption, exportConsumption, importAgreements, exportAgreements, cfg, agileStandingCharge, resolved)
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(result)

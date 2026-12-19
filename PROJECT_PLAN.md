@@ -440,6 +440,7 @@ s3:
 ### Analysis
 - **Optimal tariff analysis by time slot** — break down Go vs Agile comparison by time of day, day of week, month, and season to identify when each tariff wins
 - **Tariff selection** — rather than hardcoding Go rates in config, auto-discover the user's actual tariff from the Octopus account API (`/v1/accounts/{account}/`), and allow selecting tariffs for comparison
+- **Harvest tariff rate history** — ✅ Implemented (`harvest fetch-tariffs`): stores the agreement history (`octopus/agreements.json`), per-tariff unit rates (`octopus/tariff-rates/{code}/YYYY/MM.json`) and standing charges (`octopus/tariff-standing/{code}/YYYY/MM.json`), and registers them. **Still TODO:** wire these real rates into `internal/analysis` cost calculation so it stops relying on `config.yaml` `go_rates`/`export_rates`. Context: config rates were stale — actual Go Var rates Oct–Dec 2025 were 28.22p/8.50p (config said 32.02p/9.50p), the account moved to Go Fix 12M in Apr 2026 (30.50p/9.05p from Oct 2026), and export dropped 15p→12p on 2026-03-01 (config said 2025-10-01).
 
 ### UI
 - ~~**Drag to zoom** — click-drag to zoom into a time range on charts, with a viewport/overview chart below~~ ✅ Done — chartjs-plugin-zoom with drag selection; overview minimap below each chart shows zoomed window in context

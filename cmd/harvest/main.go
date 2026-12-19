@@ -64,11 +64,21 @@ func main() {
 			log.Fatalf("fetch-octopus: %v", err)
 		}
 
+	case "fetch-tariffs":
+		if err := fetchTariffs(ctx, cfg, s3); err != nil {
+			log.Fatalf("fetch-tariffs: %v", err)
+		}
+
+	case "compare":
+		runCompare(ctx, cfg, s3, flag.Args()[1:])
+
 	default:
-		fmt.Fprintln(os.Stderr, "usage: harvest -config config.yaml <upload-solax|fetch-solax|fetch-octopus>")
+		fmt.Fprintln(os.Stderr, "usage: harvest -config config.yaml <upload-solax|fetch-solax|fetch-octopus|fetch-tariffs|compare>")
 		fmt.Fprintln(os.Stderr, "  upload-solax               upload local solax/data/ files to S3")
 		fmt.Fprintln(os.Stderr, "  fetch-solax [--since DATE]  fetch from SolaX Cloud into S3")
 		fmt.Fprintln(os.Stderr, "  fetch-octopus [--regions A,B,C,...]  fetch Octopus rates and consumption")
+		fmt.Fprintln(os.Stderr, "  fetch-tariffs              fetch real tariff agreement history + unit rates + standing charges")
+		fmt.Fprintln(os.Stderr, "  compare [--days N] [--from D --to D] [--compare-from D --compare-to D] [--region X]")
 		os.Exit(1)
 	}
 }
