@@ -85,9 +85,12 @@ mcp:
   #       code: "E-1R-..."
   #       type: "dynamic"
 
-# Axle VPP (rewards tracking only)
+# Axle VPP
 axle:
+  # Home Assistant event token (events only):
+  # token: "..."                      # or AXLE_VPP_TOKEN env var
+  # Organisational credentials (rewards history/balance):
   # username: "your-org-username"
-  # password: "your-org-password"   # or AXLE_PASSWORD env var
+  # password: "your-org-password"     # or AXLE_PASSWORD env var
   # site_id: "00000000-0000-0000-0000-000000000000"
   # base_url: "https://api.axle.energy"   # use https://api-sandbox.axle.energy for sandbox
