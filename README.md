@@ -67,6 +67,7 @@ make build
 ./bin/harvest fetch-solax
 ./bin/harvest fetch-octopus
 ./bin/harvest fetch-tariffs   # real tariff agreements + unit rates + standing charges
+./bin/harvest fetch-axle      # Axle VPP rewards balance + transaction history
 
 # Run the dashboard
 ./bin/serve

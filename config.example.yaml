@@ -84,3 +84,10 @@ mcp:
   #       name: "My Custom Tariff"
   #       code: "E-1R-..."
   #       type: "dynamic"
+
+# Axle VPP (rewards tracking only)
+axle:
+  # username: "your-org-username"
+  # password: "your-org-password"   # or AXLE_PASSWORD env var
+  # site_id: "00000000-0000-0000-0000-000000000000"
+  # base_url: "https://api.axle.energy"   # use https://api-sandbox.axle.energy for sandbox

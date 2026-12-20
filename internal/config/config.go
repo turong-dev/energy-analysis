@@ -12,6 +12,7 @@ import (
 type Config struct {
 	Solax    SolaxConfig   `yaml:"solax"`
 	Octopus  OctopusConfig `yaml:"octopus"`
+	Axle     AxleConfig    `yaml:"axle"`
 	Battery  BatteryConfig `yaml:"battery"`
 	S3       S3Config      `yaml:"s3"`
 	CacheDir string        `yaml:"cache_dir"`
@@ -73,6 +74,13 @@ type SolaxConfig struct {
 	SiteID    string `yaml:"site_id"`
 	CryptoKey string `yaml:"crypto_key"`
 	CryptoIV  string `yaml:"crypto_iv"`
+}
+
+type AxleConfig struct {
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+	SiteID   string `yaml:"site_id"`
+	BaseURL  string `yaml:"base_url"`
 }
 
 type OctopusConfig struct {
@@ -148,6 +156,10 @@ func (c *Config) applyEnv() {
 	overrideStr(&c.Solax.CryptoIV, "SOLAX_CRYPTO_IV")
 	overrideStr(&c.Octopus.APIKey, "OCTOPUS_API_KEY")
 	overrideStr(&c.Octopus.AccountID, "OCTOPUS_ACCOUNT_ID")
+	overrideStr(&c.Axle.Username, "AXLE_USERNAME")
+	overrideStr(&c.Axle.Password, "AXLE_PASSWORD")
+	overrideStr(&c.Axle.SiteID, "AXLE_SITE_ID")
+	overrideStr(&c.Axle.BaseURL, "AXLE_BASE_URL")
 	overrideStr(&c.S3.Endpoint, "S3_ENDPOINT")
 	overrideStr(&c.CacheDir, "CACHE_DIR")
 	if c.CacheDir == "" {

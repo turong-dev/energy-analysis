@@ -13,6 +13,7 @@ import (
 	"energy-utility/internal/config"
 	"energy-utility/internal/device/solax"
 	"energy-utility/internal/store"
+	"energy-utility/internal/tariff/axle"
 	"energy-utility/internal/tariff/octopus"
 )
 
@@ -96,6 +97,7 @@ func runCompare(ctx context.Context, cfg *config.Config, s3 store.Store, args []
 	resolved, _ := analysis.LoadResolvedRates(ctx, s3, &cfg.Octopus, importAg, exportAg, start, end)
 
 	printCosts(ctx, s3, cfg, *region, primary, comparison, start, end, cmpStart, cmpEnd, importAg, exportAg, resolved)
+	printAxle(ctx, s3, start, end, cmpStart, cmpEnd)
 }
 
 func filterRates(rates []octopus.HalfHourlyRate, from, to time.Time) []octopus.HalfHourlyRate {
@@ -410,6 +412,48 @@ func printCosts(ctx context.Context, s3 store.Store, cfg *config.Config, region 
 		}
 		sort.Float64s(grates)
 		fmt.Printf("Go import rates seen (p/kWh):     %v\n", grates)
+	}
+	fmt.Println()
+}
+
+func printAxle(ctx context.Context, s3 store.Store, start, end, cmpStart, cmpEnd time.Time) {
+	tx, err := axle.ReadTransactions(ctx, s3)
+	if err != nil {
+		fmt.Println("=== Axle VPP events & rewards ===")
+		fmt.Println("(no Axle data stored; run `harvest fetch-axle`)")
+		fmt.Println()
+		return
+	}
+	type agg struct {
+		events int
+		flex   float64
+		credit int
+	}
+	aggWindow := func(from, to time.Time) agg {
+		var a agg
+		for _, t := range tx.Transactions {
+			st, err := time.Parse(time.RFC3339, t.StartTime)
+			if err != nil {
+				continue
+			}
+			if st.Before(from) || !st.Before(to.AddDate(0, 0, 1)) {
+				continue
+			}
+			a.events++
+			a.flex += t.FlexKWh
+			a.credit += t.CreditPence
+		}
+		return a
+	}
+	a1 := aggWindow(start, end)
+	a2 := aggWindow(cmpStart, cmpEnd)
+	fmt.Println("=== Axle VPP events & rewards ===")
+	fmt.Printf("%-24s %10s %10s %10s\n", "Metric", "Primary", "Compare", "Delta")
+	fmt.Printf("%-24s %10d %10d %+10d\n", "Events", a1.events, a2.events, a1.events-a2.events)
+	fmt.Printf("%-24s %10.1f %10.1f %+10.1f\n", "Flex (kWh)", a1.flex, a2.flex, a1.flex-a2.flex)
+	fmt.Printf("%-24s %10.2f %10.2f %+10.2f\n", "Earnings (£)", float64(a1.credit)/100, float64(a2.credit)/100, float64(a1.credit-a2.credit)/100)
+	if bal, berr := axle.ReadBalance(ctx, s3); berr == nil {
+		fmt.Printf("Current balance: £%.2f   Total earnings: £%.2f\n", float64(bal.CurrentBalancePence)/100, float64(bal.TotalEarningsPence)/100)
 	}
 	fmt.Println()
 }

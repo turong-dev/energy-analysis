@@ -23,6 +23,9 @@ fetch-octopus: harvest
 fetch-tariffs: harvest
 	AWS_PROFILE=$(R2_PROFILE) $(BIN)/harvest fetch-tariffs $(ARGS)
 
+fetch-axle: harvest
+	AWS_PROFILE=$(R2_PROFILE) $(BIN)/harvest fetch-axle $(ARGS)
+
 serve:
 	go build -o $(BIN)/serve ./cmd/serve
 
