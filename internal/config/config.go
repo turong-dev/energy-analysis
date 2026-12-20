@@ -77,6 +77,7 @@ type SolaxConfig struct {
 }
 
 type AxleConfig struct {
+	Token    string `yaml:"token"`
 	Username string `yaml:"username"`
 	Password string `yaml:"password"`
 	SiteID   string `yaml:"site_id"`
@@ -156,6 +157,7 @@ func (c *Config) applyEnv() {
 	overrideStr(&c.Solax.CryptoIV, "SOLAX_CRYPTO_IV")
 	overrideStr(&c.Octopus.APIKey, "OCTOPUS_API_KEY")
 	overrideStr(&c.Octopus.AccountID, "OCTOPUS_ACCOUNT_ID")
+	overrideStr(&c.Axle.Token, "AXLE_VPP_TOKEN")
 	overrideStr(&c.Axle.Username, "AXLE_USERNAME")
 	overrideStr(&c.Axle.Password, "AXLE_PASSWORD")
 	overrideStr(&c.Axle.SiteID, "AXLE_SITE_ID")

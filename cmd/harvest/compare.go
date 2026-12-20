@@ -417,6 +417,11 @@ func printCosts(ctx context.Context, s3 store.Store, cfg *config.Config, region 
 }
 
 func printAxle(ctx context.Context, s3 store.Store, start, end, cmpStart, cmpEnd time.Time) {
+	if ev, err := axle.ReadEvent(ctx, s3); err == nil && ev != nil {
+		fmt.Println("=== Axle VPP next event ===")
+		fmt.Printf("  %s -> %s  (%s)\n", ev.StartTime, ev.EndTime, ev.ImportExport)
+		fmt.Println()
+	}
 	tx, err := axle.ReadTransactions(ctx, s3)
 	if err != nil {
 		fmt.Println("=== Axle VPP events & rewards ===")

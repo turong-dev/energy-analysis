@@ -7,8 +7,9 @@ import (
 )
 
 const (
-	BalanceKey       = "axle/balance.json"
-	TransactionsKey  = "axle/transactions.json"
+	BalanceKey      = "axle/balance.json"
+	TransactionsKey = "axle/transactions.json"
+	EventKey        = "axle/event.json"
 )
 
 func ReadBalance(ctx context.Context, s store.Store) (*BalanceInfoResponse, error) {
@@ -25,4 +26,12 @@ func ReadTransactions(ctx context.Context, s store.Store) (*TransactionDataRespo
 		return nil, err
 	}
 	return &t, nil
+}
+
+func ReadEvent(ctx context.Context, s store.Store) (*HomeAssistantEvent, error) {
+	var e HomeAssistantEvent
+	if err := s.GetJSON(ctx, EventKey, &e); err != nil {
+		return nil, err
+	}
+	return &e, nil
 }

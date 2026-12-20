@@ -14,6 +14,7 @@ import (
 // Client calls the Axle rewards API.
 type Client struct {
 	BaseURL  string
+	Token    string
 	Username string
 	Password string
 	SiteID   string
@@ -36,6 +37,46 @@ func New(baseURL, username, password, siteID string) *Client {
 		SiteID:   siteID,
 		HTTP:     &http.Client{Timeout: 30 * time.Second},
 	}
+}
+
+func NewWithToken(baseURL, token string) *Client {
+	if baseURL == "" {
+		baseURL = "https://api.axle.energy"
+	}
+	baseURL = strings.TrimRight(baseURL, "/")
+	return &Client{
+		BaseURL: baseURL,
+		Token:   token,
+		HTTP:    &http.Client{Timeout: 30 * time.Second},
+	}
+}
+
+func (c *Client) FetchEvent(ctx context.Context) (*HomeAssistantEvent, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+"/vpp/home-assistant/event", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.Token)
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("axle event: %s", resp.Status)
+	}
+	var raw json.RawMessage
+	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
+		return nil, err
+	}
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil, nil
+	}
+	var e HomeAssistantEvent
+	if err := json.Unmarshal(raw, &e); err != nil {
+		return nil, err
+	}
+	return &e, nil
 }
 
 func (c *Client) accessToken(ctx context.Context) (string, error) {
